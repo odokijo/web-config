@@ -220,6 +220,39 @@ export default {
         }
       }
 
+      if (url.pathname === '/checkmanual') {
+        const listParam = url.searchParams.get('list') || '';
+        // Memisahkan input berdasarkan baris baru atau koma, maksimal 10 proxy
+        const items = listParam
+          .split(/[\n,]+/)
+          .map((s) => s.trim())
+          .filter(Boolean)
+          .slice(0, 10);
+
+        const results = await Promise.all(
+          items.map(async (item) => {
+            const [ip, portStr] = item.split(':');
+            const port = portStr ? Number(portStr.trim()) : 443;
+            if (!ip || isNaN(port)) {
+              return { raw: item, ip: item, port: '-', proxyStatus: 'INVALID FORMAT', delay: null };
+            }
+            const data = await checkProxyStatus(ip.trim(), port);
+            return {
+              raw: item,
+              ip: ip.trim(),
+              port: port,
+              proxyStatus: data && data.proxyip === true ? 'ACTIVE' : 'INACTIVE',
+              delay: data && data.delay ? data.delay : null,
+            };
+          })
+        );
+
+        return new Response(JSON.stringify(results, null, 2), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json;charset=utf-8' },
+        });
+      }
+
       return fetch(request);
     } catch (err) {
       const msg = err && err.stack ? err.stack : String(err);
@@ -586,6 +619,21 @@ async function getAllConfigVless(hostName) {
                 <i class="fa fa-server"></i> Check All Status
             </button>
             <div id="allStatusBox" class="status-box"></div>
+
+            <hr class="config-divider" />
+            <h3 style="color: #00a8ff; font-size: 16px; margin-bottom: 8px; text-transform: uppercase;">
+                Check Proxy Manual (Maksimal 10 Proxy)
+            </h3>
+            <p style="font-size: 12px; color: #ccc; margin-bottom: 10px;">
+                Masukkan daftar <strong>IP:Port</strong> (satu per baris, contoh: <code>103.150.192.28:443</code>)
+            </p>
+            <textarea id="manualProxyInput" rows="5" placeholder="103.150.192.28:443&#10;103.169.206.90:2053" style="width: 100%; max-width: 600px; background: rgba(0,0,0,0.65); color: #f5f5f5; border: 1.5px solid #00a8ff; border-radius: 8px; padding: 12px; font-family: 'Courier New', monospace; font-size: 13px; box-sizing: border-box;"></textarea>
+            <br />
+            <button id="btnCheckManual" class="button" style="margin-top: 12px; padding: 10px 20px; font-size: 13px;" onclick="checkManualProxies()">
+                <i class="fa fa-search"></i> Check Proxy Manual
+            </button>
+            <div id="manualStatusBox" class="status-box"></div>
+
         </div>
     </div>
     <div class="watermark">© <a href="https://t.me" target="_blank">kuncung</a></div>
@@ -728,6 +776,65 @@ async function getAllConfigVless(hostName) {
                 .finally(() => {
                     btn.disabled = false;
                     btn.innerHTML = '<i class="fa fa-server"></i> Check All Status';
+                });
+        }
+
+        function checkManualProxies() {
+            const inputEl = document.getElementById('manualProxyInput');
+            const btn = document.getElementById('btnCheckManual');
+            const box = document.getElementById('manualStatusBox');
+
+            const lines = inputEl.value
+                .split(/[\n,]+/)
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            if (lines.length === 0) {
+                showToast("Masukkan minimal 1 IP:Port terlebih dahulu!", "#e74c3c");
+                return;
+            }
+            if (lines.length > 10) {
+                showToast("Maksimal 10 proxy! Hanya 10 baris pertama yang akan dicek.", "#f39c12");
+            }
+
+            const limitedList = lines.slice(0, 10).join('\n');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Checking Manual Proxies...';
+            box.style.display = 'block';
+            box.innerHTML = 'Sedang mengecek ' + Math.min(lines.length, 10) + ' proxy manual, mohon tunggu...';
+
+            fetch('/checkmanual?list=' + encodeURIComponent(limitedList))
+                .then(res => {
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    return res.json();
+                })
+                .then(data => {
+                    let html = '';
+                    let activeCount = 0;
+
+                    data.forEach((info, index) => {
+                        const isActive = info.proxyStatus === 'ACTIVE';
+                        if (isActive) activeCount++;
+                        const badgeClass = isActive ? 'badge-active' : 'badge-inactive';
+                        const delayText = info.delay ? info.delay : (info.proxyStatus === 'INVALID FORMAT' ? 'Gunakan format IP:Port' : 'Timeout');
+                        html += '<div class="status-row">' +
+                                '<span><strong>#' + (index + 1) + '</strong> ' + info.ip + ':' + info.port + '</span>' +
+                                '<span class="' + badgeClass + '">' + info.proxyStatus + ' - ' + delayText + '</span>' +
+                                '</div>';
+                    });
+
+                    const summary = '<div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #00a8ff; color: #00a8ff; font-weight: bold;">' +
+                                    'Dicek: ' + data.length + ' | <span class="badge-active">Active: ' + activeCount + '</span> | <span class="badge-inactive">Inactive: ' + (data.length - activeCount) + '</span>' +
+                                    '</div>';
+
+                    box.innerHTML = summary + html;
+                })
+                .catch(err => {
+                    box.innerHTML = '<span class="badge-inactive">Gagal mengecek proxy: ' + err.message + '</span>';
+                })
+                .finally(() => {
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fa fa-search"></i> Check Proxy Manual';
                 });
         }
 
