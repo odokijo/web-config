@@ -629,9 +629,22 @@ async function getAllConfigVless(hostName) {
         </div>
         </div>
     </div>
-    <div class="watermark">© <a href="https://t.me/CFVPN_Kuncung" target="_blank">kuncung</a></div>
-<div class="watermark">CONVERT <a href="https://singbox.netq.me/" target="_blank">
-convert to singbox bfr/bfm, singbox nekoclash, proxy-openclash, openclash config</a></div> <br></br><br></br>
+
+    <div style="background: rgba(0, 0, 0, 0.85); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 10px; padding: 15px 25px; margin: 20px auto; max-width: 500px; text-align: center;">
+  <div class="watermark" style="margin-top: 0;">© <a href="https://t.me/CFVPN_Kuncung" target="_blank">kuncung</a></div>
+
+  <div class="watermark" style="margin-top: 12px;">
+    CONVERT
+    <a href="https://singbox.netq.me/" target="_blank" style="display: block; margin-top: 6px; line-height: 1.6;">
+      convert to singbox bfr/bfm<br />
+      singbox nekoclash<br />
+      proxy-openclash<br />
+      openclash config
+    </a>
+  </div>
+</div>
+<br /><br />
+
 
     <script>
         const WORKER_HOST = "${hostName}";
