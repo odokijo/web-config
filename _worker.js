@@ -3,7 +3,7 @@
 import { connect } from 'cloudflare:sockets';
 
 const listBugs = [
-  'investor.fb.com.',
+  'investor.fb.com',
   'help.twitter.com',
   'poe.garena.com',
   'www.udemy.com',
