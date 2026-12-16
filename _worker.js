@@ -498,13 +498,14 @@ async function getAllConfigVless(hostName) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>|| VLESS | CLASH | WORKER ||</title>
-    <link rel="preconnect" href="https://googleapis.com">
-    <link rel="stylesheet" href="https://cloudflare.com" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha512-Fo3rlrZj/k7ujTnHg4C+6PCWJ+8zzHcXQjXGp6n5Yh9rX0x5fOdPaOqO+e2X4R5C1aE/BSqPIG+8y3O6APa8w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <style>
-        @import url('https://googleapis.com');
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+
         body {
             margin: 0; padding: 0; font-family: 'Poppins', sans-serif;
-            background: url('https://telegra.ph') no-repeat center center fixed;
+            background: url('https://telegra.ph/file/0b9a4c97f231c8bc33aa9.jpg') no-repeat center center fixed;
             background-size: cover; color: #f5f5f5;
             display: flex; align-items: center; flex-direction: column;
             min-height: 100vh;
