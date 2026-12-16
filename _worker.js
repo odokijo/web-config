@@ -54,49 +54,40 @@ const listProxy = [
   { path: '/id30', proxy: '8.215.62.115',    port: 4443,  country: 'ID', isp: 'Alibaba Cloud Singapore' },
 ];
 
-/* ====== API CHECKER BARU (c-prx.netlify.app) ====== */
-const proxyCheckBaseUrl = 'https://c-prx.netlify.app/api/v1';
-const ROTATE_INTERVAL_MS = 300000;
+/* ====== CEK STATUS PROXY NATIVE CLOUDFLARE (BEBAS ERROR 1001) ====== */
 
-let proxyIP;
-let proxyPort;
-let randomProxy;
-let randomProxyPort;
-let lastRandomProxyUpdate = 0;
-
-/* ---------- HELPERS (anti 1101) ---------- */
-
-async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...options, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-/**
- * Cek status proxy via c-prx.netlify.app
- * Request:  GET  https://c-prx.netlify.app/api/v1?ip=1.2.3.4&port=443
- * Response: { proxyip: true/false, delay: "844 ms", asOrganization: "...", ... }
- */
 async function checkProxyStatus(ip, port) {
+  const startTime = Date.now();
   try {
-    const url = `${proxyCheckBaseUrl}?ip=${encodeURIComponent(ip)}&port=${encodeURIComponent(String(port))}`;
-    const resp = await fetchWithTimeout(
-      url,
-      {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      },
-      8000
-    );
-    if (!resp || !resp.ok) return null;
-    const data = await resp.json().catch(() => null);
-    return data;
-  } catch (_) {
-    return null;
+    // Membuka koneksi soket langsung ke IP & Port proxy menggunakan API bawaan Cloudflare
+    const tcpSocket = connect({ hostname: ip, port: Number(port) });
+    
+    // Pastikan koneksi TCP berhasil tersambung dengan batas waktu 4 detik
+    await Promise.race([
+      tcpSocket.opened,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 4000))
+    ]);
+
+    const delay = `${Date.now() - startTime} ms`;
+    
+    // Tutup soket setelah berhasil terhubung
+    tcpSocket.close();
+
+    return {
+      ip: ip,
+      port: port,
+      proxyip: true,
+      delay: delay,
+      asOrganization: 'Cloudflare Socket Check',
+      colo: { iata: 'CF-DIRECT' }
+    };
+  } catch (err) {
+    return {
+      ip: ip,
+      port: port,
+      proxyip: false,
+      delay: null
+    };
   }
 }
 
