@@ -1111,49 +1111,14 @@ async function handleUDPOutBound(webSocket, vlessResponseHeader, log) {
     flush(controller) {},
   });
 
-  transformStream.readable
-    .pipeTo(
-      new WritableStream({
-        async write(chunk) {
-            const dnsUrl = 'https://' + '1.1.1.1' + '/dns-query';
-            const resp = await fetch(dnsUrl, {
-              method: 'POST',
-              headers: { 'content-type': 'application/dns-message' },
-              body: chunk,
-            });
-            const dnsQueryResult = await resp.arrayBuffer();
-            const udpSize = dnsQueryResult.byteLength;
-            const udpSizeBuffer = new Uint8Array([(udpSize >> 8) & 0xff, udpSize & 0xff]);
-            if (webSocket.readyState === WS_READY_STATE_OPEN) {
-              log(`doh success and dns message length is ${udpSize}`);
-              if (isVlessHeaderSent) {
-                webSocket.send(await new Blob([udpSizeBuffer, dnsQueryResult]).arrayBuffer());
-              } else {
-                async function handleUDPOutBound(webSocket, vlessResponseHeader, log) {
-  let isVlessHeaderSent = false;
-  const transformStream = new TransformStream({
-    start(controller) {},
-    transform(chunk, controller) {
-      for (let index = 0; index < chunk.byteLength; ) {
-        const lengthBuffer = chunk.slice(index, index + 2);
-        const udpPakcetLength = new DataView(lengthBuffer).getUint16(0);
-        const udpData = new Uint8Array(
-          chunk.slice(index + 2, index + 2 + udpPakcetLength)
-        );
-        index = index + 2 + udpPakcetLength;
-        controller.enqueue(udpData);
-      }
-    },
-    flush(controller) {},
-  });
-
   // Hanya menangani DNS UDP (port 53)
   transformStream.readable
     .pipeTo(
       new WritableStream({
         async write(chunk) {
           try {
-            const resp = await fetch(dohURL, {
+            const dnsUrl = 'https://' + '1.1.1.1' + '/dns-query';
+            const resp = await fetch(dnsUrl, {
               method: 'POST',
               headers: {
                 'content-type': 'application/dns-message',
@@ -1163,7 +1128,7 @@ async function handleUDPOutBound(webSocket, vlessResponseHeader, log) {
             const dnsQueryResult = await resp.arrayBuffer();
             const udpSize = dnsQueryResult.byteLength;
             const udpSizeBuffer = new Uint8Array([(udpSize >> 8) & 0xff, udpSize & 0xff]);
-            
+
             if (webSocket.readyState === WS_READY_STATE_OPEN) {
               log(`doh success and dns message length is ${udpSize}`);
               if (isVlessHeaderSent) {
