@@ -18,7 +18,7 @@ atau seperti ini path:
 note: untuk config Clash, gunakan kentang clash apk
 
 --------------------------------------
-nanti deploy failed, dilihat pada log di cloudflare itu, wranglernya menunjukkan versi berapa.
+nanti jika deploy failed, dilihat pada log di cloudflare itu, wranglernya menunjukkan versi berapa.
 
 jika versi 4.174.0, maka pada bagian package.json, harus di ganti jadi=
 "wrangler": "^4.174.0"
