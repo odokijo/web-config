@@ -498,14 +498,14 @@ async function getAllConfigVless(hostName) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>|| VLESS | CLASH | WORKER ||</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" integrity="sha512-Fo3rlrZj/k7ujTnHg4C+6PCWJ+8zzHcXQjXGp6n5Yh9rX0x5fOdPaOqO+e2X4R5C1aE/BSqPIG+8y3O6APa8w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="stylesheet" href="https://cloudflare.com" integrity="sha512-Fo3rlrZj/k7ujTnHg4C+6PCWJ+8zzHcXQjXGp6n5Yh9rX0x5fOdPaOqO+e2X4R5C1aE/BSqPIG+8y3O6APa8w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap');
+        @import url('https://googleapis.com');
 
         body {
             margin: 0; padding: 0; font-family: 'Poppins', sans-serif;
-            background: url('https://telegra.ph/file/0b9a4c97f231c8bc33aa9.jpg') no-repeat center center fixed;
+            background: url('https://telegra.ph') no-repeat center center fixed;
             background-size: cover; color: #f5f5f5;
             display: flex; align-items: center; flex-direction: column;
             min-height: 100vh;
@@ -662,7 +662,7 @@ async function getAllConfigVless(hostName) {
             <div id="manualStatusBox" class="status-box"></div>
             <div id="manualConfigOutput" style="display: none; text-align: left; margin-top: 15px;"></div>
 
-            <div class="watermark">© <a href="https://t.me" target="_blank">kuncung</a></div>
+            <div class="watermark">© <a href="https://t.me/CFVPN_Kuncung" target="_blank">kuncung</a></div>
         </div>
     </div>
 
@@ -918,7 +918,7 @@ async function getAllConfigVless(hostName) {
                         const badgeClass = isActive ? 'badge-active' : 'badge-inactive';
                         const delayText = info.delay ? info.delay : (info.proxyStatus === 'INVALID FORMAT' ? 'Format IP:Port salah' : 'Timeout');
                         const genBtn = isActive
-                            ? '<button class="button" type="button" style="border-color: #2ecc71; color: #2ecc71; margin-left: 8px;" onclick="generateManualConfig(\'' + info.ip + '\', \'' + info.port + '\')"><i class="fa fa-bolt"></i> Generate Config</button>'
+                            ? '<button class="button" type="button" style="border-color: #2ecc71; color: #2ecc71; margin-left: 8px;" onclick="generateManualConfig(\\'' + info.ip + '\\', \\'' + info.port + '\\')"><i class="fa fa-bolt"></i> Generate Config</button>'
                             : '';
 
                         html += '<div class="status-row">' +
@@ -1327,7 +1327,7 @@ async function handleUDPOutBound(webSocket, vlessResponseHeader, log) {
       new WritableStream({
         async write(chunk) {
           try {
-            const resp = await fetch('https://1.1.1', {
+            const resp = await fetch('https://cloudflare-dns.com/dns-query', {
               method: 'POST',
               headers: { 'content-type': 'application/dns-message' },
               body: chunk,
