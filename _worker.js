@@ -21,6 +21,7 @@ const listBugs = [
   'https://t.me/CFVPN_Kuncung',
 ];
 
+
 const listProxy = [
   { path: '/id1',  proxy: '103.150.192.28',  port: 443,   country: 'ID', isp: 'PT Biznet Gio Nusantara' },
   { path: '/id2',  proxy: '103.169.206.90',  port: 2053,  country: 'ID', isp: 'CV Pajar Utama Sejahtera' },
@@ -152,17 +153,6 @@ export default {
         }
       }
 
-      /* Koneksi VLESS WebSocket untuk Proxy Manual (/manual?ip=...&port=...) */
-      if (upgradeHeader === 'websocket' && url.pathname === '/manual') {
-        const manualIp = url.searchParams.get('ip');
-        const manualPort = Number(url.searchParams.get('port')) || 443;
-        if (manualIp) {
-          proxyIP = manualIp.trim();
-          proxyPort = manualPort;
-          return await vlessOverWSHandler(request);
-        }
-      }
-
       if (upgradeHeader === 'websocket' && url.pathname === '/rotate') {
         if (!randomProxy) {
           const entry = await getActiveProxy();
@@ -177,17 +167,15 @@ export default {
         return await vlessOverWSHandler(request);
       }
 
-      let matchedProxy = null;
       for (const entry of listProxy) {
         if (url.pathname === entry.path) {
-          matchedProxy = entry;
           proxyIP = entry.proxy;
           proxyPort = entry.port;
           break;
         }
       }
 
-      if (upgradeHeader === 'websocket' && matchedProxy) {
+      if (upgradeHeader === 'websocket' && proxyIP) {
         return await vlessOverWSHandler(request);
       }
 
@@ -214,45 +202,12 @@ export default {
         });
       }
 
-      /* Endpoint Check Proxy Manual Maksimal 10 */
-      if (url.pathname === '/checkmanual') {
-        const listParam = url.searchParams.get('list') || '';
-        const items = listParam
-          .split(/[\r\n,]+/)
-          .map((s) => s.trim())
-          .filter(Boolean)
-          .slice(0, 10);
-
-        const results = await Promise.all(
-          items.map(async (item) => {
-            const [ip, portStr] = item.split(':');
-            const port = portStr ? Number(portStr.trim()) : 443;
-            if (!ip || isNaN(port)) {
-              return { raw: item, ip: item, port: '-', proxyStatus: 'INVALID FORMAT', delay: null };
-            }
-            const data = await checkProxyStatus(ip.trim(), port);
-            return {
-              raw: item,
-              ip: ip.trim(),
-              port: port,
-              proxyStatus: data && data.proxyip === true ? 'ACTIVE' : 'INACTIVE',
-              delay: data && data.delay ? data.delay : null,
-            };
-          })
-        );
-
-        return new Response(JSON.stringify(results, null, 2), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json;charset=utf-8' },
-        });
-      }
-
-      if (matchedProxy) {
-        const data = await checkProxyStatus(matchedProxy.proxy, matchedProxy.port);
+      if (proxyIP) {
+        const data = await checkProxyStatus(proxyIP, proxyPort);
         if (data) {
           const result = {
-            ip: data.ip || matchedProxy.proxy,
-            port: data.port || matchedProxy.port,
+            ip: data.ip || proxyIP,
+            port: data.port || proxyPort,
             proxyStatus: data.proxyip === true ? 'ACTIVE' : 'INACTIVE',
             delay: data.delay || null,
             asOrganization: data.asOrganization || null,
@@ -344,19 +299,19 @@ async function getAllConfigVless(hostName) {
     <p><strong>ISP:</strong> ${label}</p>
     <hr />
     <div class="config-toggle">
-       <button class="button" type="button" onclick="fetchAndDisplayAlert('${path}')">Proxy Status</button>
-       <button class="button" type="button" onclick="toggleConfig(this, 'show clash', 'hide clash')">Show Clash</button>
+       <button class="button" onclick="fetchAndDisplayAlert('${path}')">Proxy Status</button>
+       <button class="button" onclick="toggleConfig(this, 'show clash', 'hide clash')">Show Clash</button>
        <div class="config-content">
             <div class="config-block">
                 <h3>TLS:</h3>
                 <p class="config" id="clashDisplayTls${path}">${clashConfTls}</p>
-                <button class="button" type="button" onclick='copyClash("clashTls${path}")'><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick='copyClash("clashTls${path}")'><i class="fa fa-clipboard"></i>Copy</button>
             </div>
             <hr />
             <div class="config-block">
                 <h3>NTLS:</h3>
                 <p class="config" id="clashDisplayNtls${path}">${clashConfNtls}</p>
-                <button class="button" type="button" onclick='copyClash("clashNtls${path}")'><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick='copyClash("clashNtls${path}")'><i class="fa fa-clipboard"></i>Copy</button>
             </div>
         </div>
     </div>
@@ -369,19 +324,19 @@ async function getAllConfigVless(hostName) {
     <p><strong>ISP:</strong> ${label}</p>
     <hr />
     <div class="config-toggle">
-        <button class="button" type="button" onclick="fetchAndDisplayAlert('${path}')">Proxy Status</button>
-        <button class="button" type="button" onclick="toggleConfig(this, 'show vless', 'hide vless')">Show Vless</button>
+        <button class="button" onclick="fetchAndDisplayAlert('${path}')">Proxy Status</button>
+        <button class="button" onclick="toggleConfig(this, 'show vless', 'hide vless')">Show Vless</button>
         <div class="config-content">
             <div class="config-block">
                 <h3>TLS:</h3>
                 <p class="config vless-item" data-template="${vlessTlsFixed}">${vlessTlsFixed}</p>
-                <button class="button" type="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
             </div>
             <hr />
             <div class="config-block">
                 <h3>NTLS:</h3>
                 <p class="config vless-item" data-template="${vlessNtlsFixed}">${vlessNtlsFixed}</p>
-                <button class="button" type="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
             </div>
         </div>
     </div>
@@ -441,18 +396,18 @@ async function getAllConfigVless(hostName) {
     <p><strong>ISP:</strong> ROTATE PROXY (5min) </p>
     <hr />
     <div class="config-toggle">
-        <button class="button" type="button" onclick="toggleConfig(this, 'show clash', 'hide clash')">Show Clash</button>
+        <button class="button" onclick="toggleConfig(this, 'show clash', 'hide clash')">Show Clash</button>
         <div class="config-content">
             <div class="config-block">
                 <h3>TLS:</h3>
                 <p class="config" id="clashDisplayTls/rotate">${clashConfTlsRotate}</p>
-                <button class="button" type="button" onclick='copyClash("clashTls/rotate")'><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick='copyClash("clashTls/rotate")'><i class="fa fa-clipboard"></i>Copy</button>
             </div>
             <hr />
             <div class="config-block">
                 <h3>NTLS:</h3>
                 <p class="config" id="clashDisplayNtls/rotate">${clashConfNtlsRotate}</p>
-                <button class="button" type="button" onclick='copyClash("clashNtls/rotate")'><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick='copyClash("clashNtls/rotate")'><i class="fa fa-clipboard"></i>Copy</button>
             </div>
         </div>
     </div>
@@ -465,18 +420,18 @@ async function getAllConfigVless(hostName) {
     <p><strong>ISP:</strong> ROTATE PROXY (5min) </p>
     <hr />
     <div class="config-toggle">
-        <button class="button" type="button" onclick="toggleConfig(this, 'show vless', 'hide vless')">Show Vless</button>
+        <button class="button" onclick="toggleConfig(this, 'show vless', 'hide vless')">Show Vless</button>
         <div class="config-content">
             <div class="config-block">
                 <h3>TLS:</h3>
                 <p class="config vless-item" data-template="${vlessTlsRotate}">${vlessTlsRotate}</p>
-                <button class="button" type="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
             </div>
             <hr />
             <div class="config-block">
                 <h3>NTLS:</h3>
                 <p class="config vless-item" data-template="${vlessNtlsRotate}">${vlessNtlsRotate}</p>
-                <button class="button" type="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
+                <button class="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
             </div>
         </div>
     </div>
@@ -487,7 +442,7 @@ async function getAllConfigVless(hostName) {
     const bugList = listBugs
       .map(
         (bug, index) =>
-          `<li><span><span class="domain-number">${index + 1}</span> ${bug}</span> <button class="button" type="button" onclick='applyAndCopyBug("${bug}")'><i class="fa fa-clipboard"></i>Copy & Apply</button></li>`
+          `<li><span><span class="domain-number">${index + 1}</span> ${bug}</span> <button class="button" onclick='applyAndCopyBug("${bug}")'><i class="fa fa-clipboard"></i>Copy & Apply</button></li>`
       )
       .join('');
 
@@ -499,10 +454,9 @@ async function getAllConfigVless(hostName) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>|| VLESS | CLASH | WORKER ||</title>
     <link rel="preconnect" href="https://googleapis.com">
-    <link rel="stylesheet" href="https://cloudflare.com" integrity="sha512-Fo3rlrZj/k7ujTnHg4C+6PCWJ+8zzHcXQjXGp6n5Yh9rX0x5fOdPaOqO+e2X4R5C1aE/BSqPIG+8y3O6APa8w==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="stylesheet" href="https://cloudflare.com" />
     <style>
         @import url('https://googleapis.com');
-
         body {
             margin: 0; padding: 0; font-family: 'Poppins', sans-serif;
             background: url('https://telegra.ph') no-repeat center center fixed;
@@ -583,29 +537,17 @@ async function getAllConfigVless(hostName) {
         .status-box {
             display: none; margin-top: 20px; text-align: left;
             background: rgba(0, 0, 0, 0.75); border: 1.5px solid #00a8ff;
-            border-radius: 10px; padding: 20px; max-height: 450px; overflow-y: auto;
+            border-radius: 10px; padding: 20px; max-height: 400px; overflow-y: auto;
             font-family: 'Courier New', Courier, monospace; font-size: 13px;
         }
         .status-row {
-            display: flex; justify-content: space-between; align-items: center; padding: 8px 0;
-            border-bottom: 1px solid rgba(255,255,255,0.1); flex-wrap: wrap; gap: 8px;
+            display: flex; justify-content: space-between; padding: 6px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
         }
         .badge-active { color: #2ecc71; font-weight: bold; }
         .badge-inactive { color: #e74c3c; font-weight: bold; }
-        .manual-textarea {
-            width: 100%; max-width: 650px;
-            background: rgba(0, 0, 0, 0.65); color: #f5f5f5;
-            border: 1.5px solid #00a8ff; border-radius: 8px;
-            padding: 12px; font-family: 'Courier New', monospace;
-            font-size: 13px; box-sizing: border-box;
-        }
-        .generated-manual-box {
-            margin-top: 15px; padding: 15px;
-            background: rgba(0, 168, 255, 0.12);
-            border: 1px solid #00a8ff; border-radius: 8px;
-        }
         .watermark {
-            margin-top: 25px; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6);
+            margin-top: 20px; font-size: 0.85rem; color: rgba(255, 255, 255, 0.6);
             font-weight: bold; text-align: center;
         }
         .watermark a { color: #ffa500; text-decoration: none; }
@@ -619,12 +561,12 @@ async function getAllConfigVless(hostName) {
         </div>
         <div class="bug-indicator">
             <strong>Active Server/Bug:</strong> <span id="currentBugLabel">${hostName} (Default)</span>
-            <button class="button" type="button" style="margin-left: 10px;" onclick="resetBug()">Reset Default</button>
+            <button class="button" style="margin-left: 10px;" onclick="resetBug()">Reset Default</button>
         </div>
         <div class="nav-buttons">
-            <button class="button" type="button" onclick="showContent('vless')">List Vless</button>
-            <button class="button" type="button" onclick="showContent('clash')">List Clash</button>
-            <button class="button" type="button" onclick="showContent('domains')">List BUG or Wildcard</button>
+            <button class="button" onclick="showContent('vless')">List Vless</button>
+            <button class="button" onclick="showContent('clash')">List Clash</button>
+            <button class="button" onclick="showContent('domains')">List BUG or Wildcard</button>
         </div>
         <div id="vless" class="content active">
             ${vlessConfigs}
@@ -639,58 +581,17 @@ async function getAllConfigVless(hostName) {
                 ${bugList}
             </ul>
         </div>
-
         <div class="footer-checker">
-            <button id="btnCheckAll" class="button" type="button" style="padding: 10px 20px; font-size: 13px;" onclick="checkAllProxies()">
+            <button id="btnCheckAll" class="button" style="padding: 10px 20px; font-size: 13px;" onclick="checkAllProxies()">
                 <i class="fa fa-server"></i> Check All Status
             </button>
             <div id="allStatusBox" class="status-box"></div>
-
-            <hr class="config-divider" />
-
-            <h3 style="color: #00a8ff; font-size: 16px; margin-bottom: 6px; text-transform: uppercase;">
-                Check Proxy Manual (Maksimal 10 Proxy)
-            </h3>
-            <p style="font-size: 12px; color: #ccc; margin-bottom: 12px;">
-                Masukkan daftar <strong>IP:Port</strong> (satu per baris, contoh: <code>103.150.192.28:443</code>)
-            </p>
-            <textarea id="manualProxyInput" class="manual-textarea" rows="5" placeholder="103.150.192.28:443&#10;103.169.206.90:2053"></textarea>
-            <br />
-            <button id="btnCheckManual" class="button" type="button" style="margin-top: 12px; padding: 10px 20px; font-size: 13px;" onclick="checkManualProxies()">
-                <i class="fa fa-search"></i> Check Proxy Manual
-            </button>
-            <div id="manualStatusBox" class="status-box"></div>
-            <div id="manualConfigOutput" style="display: none; text-align: left; margin-top: 15px;"></div>
-
-            <div class="watermark">© <a href="https://t.me/CFVPN_Kuncung" target="_blank">kuncung</a></div>
         </div>
     </div>
+    <div class="watermark">© <a href="https://t.me" target="_blank">kuncung</a></div>
 
     <script>
-        const WORKER_HOST = ${JSON.stringify(hostName)};
-        let activeBugHost = ${JSON.stringify(hostName)};
-
-        function copyTextFallback(text) {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-                return navigator.clipboard.writeText(text);
-            }
-            return new Promise((resolve, reject) => {
-                const ta = document.createElement('textarea');
-                ta.value = text;
-                ta.style.position = 'fixed';
-                ta.style.opacity = '0';
-                document.body.appendChild(ta);
-                ta.select();
-                try {
-                    document.execCommand('copy');
-                    resolve();
-                } catch (e) {
-                    reject(e);
-                } finally {
-                    document.body.removeChild(ta);
-                }
-            });
-        }
+        const WORKER_HOST = "${hostName}";
 
         function showToast(msg, bg = '#00a8ff') {
             const alertBox = document.createElement('div');
@@ -710,44 +611,35 @@ async function getAllConfigVless(hostName) {
             setTimeout(() => { alertBox.style.opacity = '1'; }, 50);
             setTimeout(() => {
                 alertBox.style.opacity = '0';
-                setTimeout(() => { if (alertBox.parentNode) document.body.removeChild(alertBox); }, 400);
+                setTimeout(() => { document.body.removeChild(alertBox); }, 400);
             }, 2500);
         }
 
         function showContent(contentId) {
             const contents = document.querySelectorAll('.content');
             contents.forEach(content => content.classList.remove('active'));
-            const target = document.getElementById(contentId);
-            if (target) target.classList.add('active');
+            document.getElementById(contentId).classList.add('active');
         }
 
         function copyFromPrevP(button) {
             const text = button.previousElementSibling.textContent.trim();
-            copyTextFallback(text).then(() => {
+            navigator.clipboard.writeText(text).then(() => {
                 showToast("Config copied to clipboard!");
-            }).catch(() => {
-                showToast("Gagal menyalin config!", "#e74c3c");
             });
         }
 
         function copyClash(elementId) {
-            const el = document.getElementById(elementId);
-            if (!el) return;
-            copyTextFallback(el.value).then(() => {
+            const text = document.getElementById(elementId).value;
+            navigator.clipboard.writeText(text).then(() => {
                 showToast("Clash config copied to clipboard!");
-            }).catch(() => {
-                showToast("Gagal menyalin Clash config!", "#e74c3c");
             });
         }
 
         function applyAndCopyBug(bugDomain) {
             const cleanBug = bugDomain.trim();
-            activeBugHost = cleanBug;
 
-            copyTextFallback(cleanBug).then(() => {
+            navigator.clipboard.writeText(cleanBug).then(() => {
                 showToast("Bug '" + cleanBug + "' disalin & diterapkan ke semua config!");
-            }).catch(() => {
-                showToast("Bug '" + cleanBug + "' diterapkan ke semua config!");
             });
 
             document.getElementById('currentBugLabel').textContent = cleanBug;
@@ -776,7 +668,6 @@ async function getAllConfigVless(hostName) {
 
         function resetBug() {
             applyAndCopyBug(WORKER_HOST);
-            activeBugHost = WORKER_HOST;
             document.getElementById('currentBugLabel').textContent = WORKER_HOST + " (Default)";
             showToast("Konfigurasi dikembalikan ke default!");
         }
@@ -825,7 +716,7 @@ async function getAllConfigVless(hostName) {
                             '</div>';
                     });
 
-                    const summary = '<div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #00a8ff; font-weight: bold;">' +
+                    const summary = '<div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #00a8ff; color: #00a8ff; font-weight: bold;">' +
                         'Total Proxy: ' + entries.length + ' | Active: ' + activeCount + ' | Inactive: ' + (entries.length - activeCount) +
                         '</div>';
 
@@ -840,114 +731,12 @@ async function getAllConfigVless(hostName) {
                 });
         }
 
-        function generateClientUUID() {
-            if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-            return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
-                const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
-                return v.toString(16);
-            });
-        }
-
-        function generateManualConfig(ip, port) {
-            const uuidTls = generateClientUUID();
-            const uuidNtls = generateClientUUID();
-            const customPath = encodeURIComponent('/manual?ip=' + ip + '&port=' + port);
-            const label = 'Manual-' + ip + '-p' + port;
-
-            const vlessTls = 'vless://' + uuidTls + '@' + activeBugHost + ':443?encryption=none&security=tls&sni=' + activeBugHost + '&fp=randomized&type=ws&host=' + WORKER_HOST + '&path=' + customPath + '#' + label;
-            const vlessNtls = 'vless://' + uuidNtls + '@' + activeBugHost + ':80?path=' + customPath + '&security=none&encryption=none&host=' + WORKER_HOST + '&fp=randomized&type=ws&sni=' + activeBugHost + '#' + label;
-
-            const outBox = document.getElementById('manualConfigOutput');
-            outBox.style.display = 'block';
-            outBox.innerHTML = '<div class="generated-manual-box">' +
-                '<div style="margin-bottom: 10px; color: #2ecc71; font-weight: bold;">Config Generated untuk Proxy: ' + ip + ':' + port + '</div>' +
-                '<div style="margin-bottom: 12px;">' +
-                    '<div style="font-size: 12px; color: #e1b12c; margin-bottom: 4px;"><strong>VLESS TLS (443):</strong></div>' +
-                    '<p class="config" style="margin: 0 0 6px 0;">' + vlessTls + '</p>' +
-                    '<button class="button" type="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i> Copy TLS</button>' +
-                '</div>' +
-                '<div>' +
-                    '<div style="font-size: 12px; color: #e1b12c; margin-bottom: 4px;"><strong>VLESS NTLS (80):</strong></div>' +
-                    '<p class="config" style="margin: 0 0 6px 0;">' + vlessNtls + '</p>' +
-                    '<button class="button" type="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i> Copy NTLS</button>' +
-                '</div>' +
-            '</div>';
-
-            outBox.scrollIntoView({ behavior: 'smooth' });
-            showToast("Config VLESS berhasil dibuat untuk " + ip + ":" + port, "#27ae60");
-        }
-
-        function checkManualProxies() {
-            const inputEl = document.getElementById('manualProxyInput');
-            const btn = document.getElementById('btnCheckManual');
-            const box = document.getElementById('manualStatusBox');
-            const outBox = document.getElementById('manualConfigOutput');
-            outBox.style.display = 'none';
-
-            const lines = inputEl.value
-                .split(/[\r\n,]+/)
-                .map(s => s.trim())
-                .filter(Boolean);
-
-            if (lines.length === 0) {
-                showToast("Masukkan minimal 1 IP:Port terlebih dahulu!", "#e74c3c");
-                return;
-            }
-            if (lines.length > 10) {
-                showToast("Maksimal 10 proxy! Hanya 10 baris pertama yang akan dicek.", "#f39c12");
-            }
-
-            const limitedList = lines.slice(0, 10).join('\\n');
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> Checking Manual Proxies...';
-            box.style.display = 'block';
-            box.innerHTML = 'Sedang mengecek ' + Math.min(lines.length, 10) + ' proxy manual, mohon tunggu...';
-
-            fetch('/checkmanual?list=' + encodeURIComponent(limitedList))
-                .then(res => {
-                    if (!res.ok) throw new Error('HTTP ' + res.status);
-                    return res.json();
-                })
-                .then(data => {
-                    let html = '';
-                    let activeCount = 0;
-
-                    data.forEach((info, index) => {
-                        const isActive = info.proxyStatus === 'ACTIVE';
-                        if (isActive) activeCount++;
-                        const badgeClass = isActive ? 'badge-active' : 'badge-inactive';
-                        const delayText = info.delay ? info.delay : (info.proxyStatus === 'INVALID FORMAT' ? 'Format IP:Port salah' : 'Timeout');
-                        const genBtn = isActive
-                            ? '<button class="button" type="button" style="border-color: #2ecc71; color: #2ecc71; margin-left: 8px;" onclick="generateManualConfig(\\'' + info.ip + '\\', \\'' + info.port + '\\')"><i class="fa fa-bolt"></i> Generate Config</button>'
-                            : '';
-
-                        html += '<div class="status-row">' +
-                            '<span><strong>#' + (index + 1) + '</strong> ' + info.ip + ':' + info.port + '</span>' +
-                            '<span><span class="' + badgeClass + '">' + info.proxyStatus + ' - ' + delayText + '</span>' + genBtn + '</span>' +
-                            '</div>';
-                    });
-
-                    const summary = '<div style="margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #00a8ff; font-weight: bold;">' +
-                        'Dicek: ' + data.length + ' | Active: ' + activeCount + ' | Inactive: ' + (data.length - activeCount) +
-                        '</div>';
-
-                    box.innerHTML = summary + html;
-                })
-                .catch(err => {
-                    box.innerHTML = '<div style="color: #e74c3c;">Gagal mengecek proxy: ' + err.message + '</div>';
-                })
-                .finally(() => {
-                    btn.disabled = false;
-                    btn.innerHTML = '<i class="fa fa-search"></i> Check Proxy Manual';
-                });
-        }
-
         function toggleConfig(button, show, hide) {
             const configContent = button.nextElementSibling;
-            if (configContent && configContent.classList.contains('active')) {
+            if (configContent.classList.contains('active')) {
                 configContent.classList.remove('active');
                 button.textContent = show;
-            } else if (configContent) {
+            } else {
                 configContent.classList.add('active');
                 button.textContent = hide;
             }
@@ -1326,8 +1115,8 @@ async function handleUDPOutBound(webSocket, vlessResponseHeader, log) {
     .pipeTo(
       new WritableStream({
         async write(chunk) {
-          try {
-            const resp = await fetch('https://cloudflare-dns.com/dns-query', {
+            const dnsUrl = 'https://' + '1.1.1.1' + '/dns-query';
+            const resp = await fetch(dnsUrl, {
               method: 'POST',
               headers: { 'content-type': 'application/dns-message' },
               body: chunk,
