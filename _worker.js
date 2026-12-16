@@ -608,33 +608,30 @@ async function getAllConfigVless(hostName) {
                 ${bugList}
             </ul>
         </div>
-        <div class="footer-checker">
-            <button id="btnCheckAll" class="button" style="padding: 10px 20px; font-size: 13px;" onclick="checkAllProxies()">
-                <i class="fa fa-server"></i> Check All Status
-            </button>
-            <div id="allStatusBox" class="status-box"></div>
-        <div class="footer-checker">
-            <button id="btnCheckAll" class="button" style="padding: 10px 20px; font-size: 13px;" onclick="checkAllProxies()">
-                <i class="fa fa-server"></i> Check All Status
-            </button>
-            <div id="allStatusBox" class="status-box"></div>
+             <div class="footer-checker">
+         <button id="btnCheckAll" class="button" style="padding: 10px 20px; font-size: 13px;" onclick="checkAllProxies()">
+             <i class="fa fa-server"></i> Check All Status
+         </button>
+         <div id="allStatusBox" class="status-box"></div>
 
-            <!-- CEK MANUAL PROXY -->
-            <div style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed rgba(255,255,255,0.2);">
-                <h3 style="color: #00a8ff; margin-bottom: 10px; font-size: 16px;">Cek Manual Proxy (Maksimal 10 Proxy)</h3>
-                <textarea id="manualProxyInput" rows="5" placeholder="Masukkan IP:PORT (1 per baris, maks. 10)&#10;Contoh:&#10;103.150.192.28:443&#10;103.169.206.90:2053" style="width: 100%; max-width: 500px; background: rgba(0, 0, 0, 0.5); border: 1px solid #00a8ff; border-radius: 8px; color: #f5f5f5; padding: 12px; font-family: 'Courier New', monospace; font-size: 13px; resize: vertical;"></textarea>
-                <br />
-                <button id="btnCheckManual" class="button" style="margin-top: 10px; padding: 10px 20px; font-size: 13px;" onclick="checkManualProxies()">
-                    <i class="fa fa-search"></i> Check Manual Proxy
-                </button>
-                <div id="manualStatusBox" class="status-box"></div>
+         <!-- CEK MANUAL PROXY -->
+         <div style="margin-top: 30px; padding-top: 20px; border-top: 1px dashed rgba(255,255,255,0.2);">
+             <h3 style="color: #00a8ff; margin-bottom: 10px; font-size: 16px;">Cek Manual Proxy (Maksimal 10 Proxy)</h3>
+             <textarea id="manualProxyInput" rows="5" placeholder="Masukkan IP:PORT (1 per baris, maks. 10)&#10;Contoh:&#10;103.150.192.28:443&#10;103.169.206.90:2053" style="width: 100%; max-width: 500px; box-sizing: border-box; background: rgba(0, 0, 0, 0.5); border: 1px solid #00a8ff; border-radius: 8px; color: #f5f5f5; padding: 12px; font-family: 'Courier New', monospace; font-size: 13px; resize: vertical;"></textarea>
+             <br />
+             <button id="btnCheckManual" class="button" style="margin-top: 10px; padding: 10px 20px; font-size: 13px;" onclick="checkManualProxies()">
+                 <i class="fa fa-search"></i> Check Manual Proxy
+             </button>
+             <div id="manualStatusBox" class="status-box"></div>
+         </div>
+     </div>
             </div>
         </div>
         </div>
     </div>
     <div class="watermark">© <a href="https://t.me/CFVPN_Kuncung" target="_blank">kuncung</a></div>
 <div class="watermark">CONVERT <a href="https://singbox.netq.me/" target="_blank">
-convert to singbox bfr/bfm, singbox nekoclash, proxy-openclash, openclash config</a></div>
+convert to singbox bfr/bfm, singbox nekoclash, proxy-openclash, openclash config</a></div> <br></br><br></br>
 
     <script>
         const WORKER_HOST = "${hostName}";
@@ -787,7 +784,7 @@ convert to singbox bfr/bfm, singbox nekoclash, proxy-openclash, openclash config
                 return;
             }
 
-            const lines = input.split('\n').map(l => l.trim()).filter(l => l !== '');
+                     const lines = input.split('\\n').map(l => l.trim()).filter(l => l !== '');
             if (lines.length > 10) {
                 showToast("Maksimal 10 proxy sekaligus!", "#c0392b");
                 return;
