@@ -571,7 +571,7 @@ async function getAllConfigVless(hostName) {
         <div class="nav-buttons">
             <button class="button" onclick="showContent('vless')">List vless</button>
             <button class="button" onclick="showContent('clash')">List Clash</button>
-            <button class="button" onclick="showContent('domains')">List wildcard</button>
+            <button class="button" onclick="showContent('domains')">List BUG or wildcard</button>
         </div>
         <div id="vless" class="content active">
             ${vlessConfigs}
