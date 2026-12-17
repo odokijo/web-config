@@ -182,24 +182,7 @@ export default {
       const contentType = request.headers.get('content-type') || '';
       if (contentType.startsWith('application/grpc') && proxyIP) {
         return await vlessOverGRPCHandler(request);
-      }
-
-            for (const entry of listProxy) {
-        if (url.pathname === entry.path || url.pathname.startsWith(entry.path + '/')) {
-          proxyIP = entry.proxy;
-          proxyPort = entry.port;
-          break;
-        }
-      }
-
-      if (upgradeHeader === 'websocket' && proxyIP) {
-        return await vlessOverWSHandler(request);
-      }
-
-      const contentType = request.headers.get('content-type') || '';
-      if (contentType.startsWith('application/grpc') && proxyIP) {
-        return await vlessOverGRPCHandler(request);
-      }
+      }         
 
       if (url.pathname === '/allstatus') {
         const results = {};
