@@ -265,8 +265,10 @@ function escapeHtml(s) {
 
 async function getAllConfigVless(hostName) {
   try {
-    let vlessConfigs = '';
+            let vlessConfigs = '';
     let clashConfigs = '';
+    let grpcConfigs = '';
+    const defaultBug = listBugs[0]; // Mengambil bug pertama sebagai Wildcard default
 
     for (const entry of listProxy) {
       const { path, port, country, isp } = entry;
@@ -370,7 +372,28 @@ async function getAllConfigVless(hostName) {
 </div>
 <hr class="config-divider" />
 `;
-    }
+       const uuidGrpc = generateUUIDv4();
+      const vlessGrpcWildcard = `vless://${uuidGrpc}\u0040${defaultBug}:443?encryption=none&security=tls&sni=${defaultBug}.${hostName}&fp=randomized&type=grpc&serviceName=${pathFixed}#${label}-gRPC`.replace(/ /g, '+');
+
+      grpcConfigs += `
+<div class="config-section">
+    <p><strong>ISP:</strong> ${label} (gRPC Wildcard)</p>
+    <hr />
+    <div class="config-toggle">
+        <button class="button" onclick="fetchAndDisplayAlert('${path}')">Proxy Status</button>
+        <button class="button" onclick="toggleConfig(this, 'show grpc', 'hide grpc')">Show gRPC</button>
+        <div class="config-content">
+            <div class="config-block">
+                <h3>VLESS gRPC (TLS + Wildcard):</h3>
+                <p class="config grpc-item" data-host="${hostName}" data-template="${vlessGrpcWildcard}">${vlessGrpcWildcard}</p>
+                <button class="button" onclick="copyFromPrevP(this)"><i class="fa fa-clipboard"></i>Copy</button>
+            </div>
+        </div>
+    </div>
+</div>
+<hr class="config-divider" />
+`;
+   }
 
     const uuidRotTls = generateUUIDv4();
     const uuidRotNtls = generateUUIDv4();
@@ -479,7 +502,7 @@ async function getAllConfigVless(hostName) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>|| VLESS | CLASH | WORKER ||</title>
+    <title>|| VLESS | CLASH | GRPC | WORKER ||</title>
     <link rel="preconnect" href="https://googleapis.com">
     <link rel="stylesheet" href="https://cloudflare.com" />
     <style>
@@ -584,17 +607,20 @@ async function getAllConfigVless(hostName) {
     <div class="overlay"></div>
     <div class="container">
         <div class="header">
-            <h1>VLESS CLASH CLOUDFLARE</h1>
+            <h1>VLESS CLASH GRPC CLOUDFLARE</h1>
         </div>
         <div class="bug-indicator">
             <strong>Active Server/Bug:</strong> <span id="currentBugLabel">${hostName} (Default)</span>
             <button class="button" style="margin-left: 10px;" onclick="resetBug()">Reset Default</button>
         </div>
-        <div class="nav-buttons">
+        
+                <div class="nav-buttons">
             <button class="button" onclick="showContent('vless')">List Vless</button>
             <button class="button" onclick="showContent('clash')">List Clash</button>
+            <button class="button" onclick="showContent('grpc')">List gRPC</button>
             <button class="button" onclick="showContent('domains')">List BUG or Wildcard</button>
         </div>
+
         <div id="vless" class="content active">
             ${vlessConfigs}
             ${vlessConfigsRotate}
@@ -603,11 +629,18 @@ async function getAllConfigVless(hostName) {
             ${clashConfigs}
             ${clashConfigsRotate}
         </div>
+                <div id="grpc" class="content">
+            <div style="background: rgba(0, 168, 255, 0.15); border: 1px solid #00a8ff; border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 13px; text-align: center;">
+                <strong>Info gRPC:</strong> Konfigurasi gRPC di bawah ini otomatis menggunakan mode <strong>Wildcard</strong> (pilih bug di tab <em>List BUG or Wildcard</em> untuk mengganti subdomainnya).
+            </div>
+            ${grpcConfigs}
+        </div>
         <div id="domains" class="content">
             <ul class="domain-list">
                 ${bugList}
             </ul>
         </div>
+
              <div class="footer-checker">
          <button id="btnCheckAll" class="button" style="padding: 10px 20px; font-size: 13px;" onclick="checkAllProxies()">
              <i class="fa fa-server"></i> Check All Status
@@ -704,6 +737,15 @@ async function getAllConfigVless(hostName) {
                 const original = el.getAttribute('data-template');
                 let updated = original.replace('@' + WORKER_HOST + ':', '@' + cleanBug + ':');
                 updated = updated.replace('sni=' + WORKER_HOST, 'sni=' + cleanBug);
+                el.textContent = updated;
+            });
+
+            document.querySelectorAll('.grpc-item').forEach(el => {
+                const original = el.getAttribute('data-template');
+                const workerHost = el.getAttribute('data-host');
+                // Ganti IP/Bug tujuan setelah @ dan ubah SNI menjadi format Wildcard (bug.workerHost)
+                let updated = original.replace(/@[^:]+:/, '@' + cleanBug + ':');
+                updated = updated.replace(/sni=[^&]+/, 'sni=' + cleanBug + '.' + workerHost);
                 el.textContent = updated;
             });
 
