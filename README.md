@@ -19,6 +19,7 @@ atau seperti ini path:
 
 --------------------------------------
 sudah ada menu= Cek Manual Proxy (Maksimal 10 Proxy)
+
 jadi anda bisa cek proxy dan port disitu, jika status aktif,
 
 tinggal copy dan masukan pada bagian path, di apk exlave, v2rayNG, httpcustom, dark + apk, dll.
